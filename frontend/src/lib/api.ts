@@ -104,24 +104,45 @@ export async function createProcess(payload: {
   return handleResponse<ProcessState>(res);
 }
 
+async function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      const idx = result.indexOf(",");
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("Erro ao ler arquivo PDF."));
+    reader.readAsDataURL(file);
+  });
+}
+
 export async function submitManualQuotes(
   processId: string,
   quotes: ManualQuoteInput[],
   pdfFile?: File | null,
   currentState?: ProcessState | null
 ): Promise<ProcessState> {
-  const fd = new FormData();
-  fd.append("quotes_json", JSON.stringify(quotes));
+  const payload: Record<string, unknown> = { quotes };
   if (pdfFile) {
-    fd.append("comprovante_pdf", pdfFile);
+    payload.comprovante_pdf_filename = pdfFile.name;
+    payload.comprovante_pdf_base64 = await fileToBase64(pdfFile);
   }
   if (currentState) {
-    fd.append("state_json", JSON.stringify(currentState));
+    // Strip heavy preview_sections to keep serverless rehydration payload compact
+    payload.state_snapshot = {
+      ...currentState,
+      documents: currentState.documents.map((d) => ({ ...d, preview_sections: [] })),
+    };
   }
-  const res = await fetch(`${API_BASE}/api/processes/${encodeURIComponent(processId)}/manual-quotes`, {
-    method: "POST",
-    body: fd,
-  });
+  const res = await fetch(
+    `${API_BASE}/api/processes/${encodeURIComponent(processId)}/manual-quotes-json`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
   return handleResponse<ProcessState>(res);
 }
 

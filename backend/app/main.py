@@ -203,6 +203,46 @@ async def add_manual_quotes(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+class ManualQuotesJsonRequest(BaseModel):
+    quotes: list[ManualQuoteInput]
+    comprovante_pdf_filename: Optional[str] = None
+    comprovante_pdf_base64: Optional[str] = None
+    state_snapshot: Optional[ProcessState] = None
+
+
+@app.post("/api/processes/{process_id}/manual-quotes-json", response_model=ProcessState)
+async def add_manual_quotes_json(
+    process_id: str,
+    req: ManualQuotesJsonRequest,
+) -> ProcessState:
+    """Endpoint JSON equivalente para cotações manuais (evita bloqueios de multipart em proxies)."""
+    import base64
+
+    if not req.quotes:
+        raise HTTPException(status_code=400, detail="Nenhuma cotação manual informada.")
+
+    if orchestrator.get_state(process_id) is None and req.state_snapshot is not None:
+        orchestrator._active_states[process_id] = req.state_snapshot
+        storage.save_process_state(req.state_snapshot)
+
+    uploaded_tuple: Optional[tuple[str, bytes]] = None
+    if req.comprovante_pdf_filename and req.comprovante_pdf_base64:
+        try:
+            pdf_bytes = base64.b64decode(req.comprovante_pdf_base64)
+            uploaded_tuple = (req.comprovante_pdf_filename, pdf_bytes)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"PDF base64 inválido: {exc}") from exc
+
+    try:
+        return await orchestrator.apply_manual_quotes_and_regenerate(
+            process_id=process_id,
+            quotes_to_add=req.quotes,
+            uploaded_pdf=uploaded_tuple,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 # ==============================================================================
 # Downloads: Peça Individual (.docx), Comprovante PNCP (.pdf) e Pacote (.zip)
 # ==============================================================================
