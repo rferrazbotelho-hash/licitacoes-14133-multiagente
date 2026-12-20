@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  --surface-canvas: #f5f7fa;
+  --surface-card: #ffffff;
+  --surface-muted: #f8fafc;
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --navy-institutional: #0f233c;
+  --navy-hover: #19365b;
+  --emerald-civic: #047857;
+  --amber-audit: #b45309;
+  --hairline: #e2e8f0;
+}
+
+@theme inline {
+  --color-background: var(--surface-canvas);
+  --color-foreground: var(--ink-primary);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+}
+
+/* Custom sleek scrollbars for logs and A4 sheet */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Realistic A4 document preview surface */
+.a4-sheet {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.06);
+  border: 1px solid #dbe2ea;
+  font-family: Arial, Helvetica, sans-serif;
+}
